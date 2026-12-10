@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { Activity, Globe, RefreshCw, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,10 @@ function AdminVisitors() {
   const [data, setData] = useState<AnalyticsSummary | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const lastRequest = useRef(0);
+
   const load = () => {
+    lastRequest.current = Date.now();
     setLoading(true);
     void getAnalytics()
       .then(setData)
@@ -34,8 +37,18 @@ function AdminVisitors() {
 
   useEffect(() => {
     load();
-    const id = setInterval(load, 30000);
-    return () => clearInterval(id);
+    // Only poll while the tab is on screen.
+    const loadIfVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastRequest.current < 115000) return;
+      load();
+    };
+    const id = setInterval(loadIfVisible, 120000);
+    document.addEventListener("visibilitychange", loadIfVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", loadIfVisible);
+    };
   }, []);
 
   const cards = [
@@ -53,7 +66,7 @@ function AdminVisitors() {
         <div>
           <h1 className="text-2xl font-bold sm:text-3xl">Visitors</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Live sessions refresh automatically every 30 seconds.
+            Live sessions refresh automatically every 2 minutes.
           </p>
         </div>
         <Button variant="outline" onClick={load} disabled={loading}>

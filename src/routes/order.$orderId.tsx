@@ -32,8 +32,11 @@ function OrderPage() {
   useEffect(() => {
     let active = true;
     let previousStatus: string | null = null;
+    let lastRequest = 0;
+    let finished = false;
 
     const refreshOrder = async () => {
+      lastRequest = Date.now();
       try {
         const latest = await getOrderByNumber({
           data: { orderNo: orderId },
@@ -52,6 +55,7 @@ function OrderPage() {
         }
 
         previousStatus = latest.status;
+        finished = ["Delivered", "Cancelled", "Returned", "Refunded"].includes(latest.status);
         setOrder(latest);
       } catch {
         // Keep the last successfully loaded order.
@@ -60,13 +64,20 @@ function OrderPage() {
 
     void refreshOrder();
 
-    const interval = window.setInterval(() => {
+    // Only poll while the tab is on screen and the order can still change.
+    const refreshIfNeeded = () => {
+      if (finished || document.visibilityState !== "visible") return;
+      if (Date.now() - lastRequest < 55000) return;
       void refreshOrder();
-    }, 15000);
+    };
+
+    const interval = window.setInterval(refreshIfNeeded, 60000);
+    document.addEventListener("visibilitychange", refreshIfNeeded);
 
     return () => {
       active = false;
       window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refreshIfNeeded);
     };
   }, [orderId]);
 
