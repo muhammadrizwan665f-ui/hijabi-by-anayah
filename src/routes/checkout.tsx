@@ -126,12 +126,20 @@ function Checkout() {
 
   const set = (k: keyof typeof form) => (v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
 
-  // Mobile "Place Order" bar stays greyed out until all required details are valid
-  const formReady = schema.safeParse(form).success;
+  // WhatsApp and full address are optional to unlock ordering: fall back to the
+  // phone number and "area, city, province" so the order is still complete.
+  const effective = {
+    ...form,
+    whatsapp: form.whatsapp.trim() || form.phone.trim(),
+    address: form.address.trim() || `${form.area.trim()}, ${form.city.trim()}, ${form.province}`,
+  };
+
+  // Place Order stays greyed out until name, phone, province, city and area are filled
+  const formReady = schema.safeParse(effective).success;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = schema.safeParse(form);
+    const parsed = schema.safeParse(effective);
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Please check your details");
       return;
@@ -164,12 +172,12 @@ function Checkout() {
           customer: {
             fullName: form.fullName,
             phone: form.phone,
-            whatsapp: form.whatsapp,
+            whatsapp: effective.whatsapp,
             ...(form.email ? { email: form.email } : {}),
             province: form.province,
             city: form.city,
             area: form.area,
-            address: form.address,
+            address: effective.address,
             ...(form.postalCode ? { postalCode: form.postalCode } : {}),
             ...(form.notes ? { notes: form.notes } : {}),
           },
@@ -200,7 +208,7 @@ function Checkout() {
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <Field label="Full name" value={form.fullName} onChange={set("fullName")} required />
               <Field label="Phone number" value={form.phone} onChange={set("phone")} required placeholder="03001234567" />
-              <Field label="WhatsApp number" value={form.whatsapp} onChange={set("whatsapp")} required placeholder="03001234567" />
+              <Field label="WhatsApp number (optional)" value={form.whatsapp} onChange={set("whatsapp")} placeholder="Same as phone if empty" />
               <Field label="Email (optional)" value={form.email} onChange={set("email")} type="email" />
               <div>
                 <Label htmlFor="province">Province</Label>
@@ -278,7 +286,7 @@ function Checkout() {
               </RadioGroup>
             </div>
             <div className="mt-4">
-              <Label htmlFor="address">Complete address</Label>
+              <Label htmlFor="address">Complete address (optional)</Label>
               <Textarea
                 id="address"
                 className="mt-1.5"
@@ -286,7 +294,6 @@ function Checkout() {
                 value={form.address}
                 onChange={(e) => set("address")(e.target.value)}
                 placeholder="House / shop number, street, landmark"
-                required
               />
             </div>
             <div className="mt-4">
