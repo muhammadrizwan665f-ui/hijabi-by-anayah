@@ -177,7 +177,7 @@ function Cart() {
 
           <ul className="mt-5 space-y-2 text-xs text-muted-foreground">
             <li className="flex items-center gap-2">
-              <Truck className="size-4 text-primary" /> Estimated delivery: 1-3 working days
+              <Truck className="size-4 text-primary" /> Estimated delivery: Karachi 2–3 days · Other cities 4–6 days
             </li>
             <li className="flex items-center gap-2">
               <ShieldCheck className="size-4 text-primary" /> Secure checkout & verified quality

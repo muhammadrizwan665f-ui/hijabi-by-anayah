@@ -15,7 +15,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Copy, Loader2, ShoppingBag, Upload } from "lucide-react";
-import { PROVINCES, computeTotals, formatPKR, lineTotal } from "@/lib/pricing";
+import {
+  PROVINCES,
+  computeTotals,
+  deliveryChargeText,
+  deliveryOptionsFor,
+  formatPKR,
+  lineTotal,
+  resolveDeliveryOption,
+} from "@/lib/pricing";
 import { useStore } from "@/lib/store";
 import { colorImage } from "@/lib/product-image";
 import { createOrder, getPaymentAccount } from "@/lib/shop.functions";
@@ -98,7 +106,7 @@ function Checkout() {
     address: "",
     postalCode: "",
     notes: "",
-    urgent: false,
+    deliveryOptionId: "",
   });
 
   const lines = cart
@@ -111,7 +119,9 @@ function Checkout() {
 
   const activeMethods = payments.filter((p) => p.enabled);
   const selected = activeMethods.find((p) => p.id === method) ?? null;
-  const totals = computeTotals({ lines, method: selected, couponPct: 0, settings, province: form.province, city: form.city, urgent: form.urgent });
+  const totals = computeTotals({ lines, method: selected, couponPct: 0, settings, province: form.province, city: form.city, deliveryOptionId: form.deliveryOptionId });
+  const deliveryOptions = deliveryOptionsFor(settings, form.city);
+  const activeDelivery = resolveDeliveryOption(settings, form.city, form.deliveryOptionId);
 
   if (lines.length === 0) {
     return (
@@ -168,7 +178,7 @@ function Checkout() {
             ...(colorName ? { colorName } : {}),
           })),
           paymentCode: method,
-          urgent: form.urgent,
+          ...(activeDelivery ? { deliveryOptionId: activeDelivery.id } : {}),
           customer: {
             fullName: form.fullName,
             phone: form.phone,
@@ -231,59 +241,42 @@ function Checkout() {
             </div>
             <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4">
               <Label className="mb-2 block text-sm font-bold">Courier & Delivery Selection</Label>
-              <RadioGroup
-                value={form.urgent ? "urgent" : "standard"}
-                onValueChange={(v) => set("urgent")(v === "urgent")}
-                className="flex flex-col gap-3"
-              >
-                {form.city?.toLowerCase().trim() === "karachi" ? (
-                  <>
-                    <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-background px-4 py-3 hover:border-primary transition-colors">
-                      <div className="flex items-center gap-3">
-                        <RadioGroupItem value="standard" />
+              {deliveryOptions.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Delivery charges will be confirmed on WhatsApp.
+                </p>
+              ) : (
+                <RadioGroup
+                  value={activeDelivery?.id ?? ""}
+                  onValueChange={(v) => set("deliveryOptionId")(v)}
+                  className="flex flex-col gap-3"
+                >
+                  {deliveryOptions.map((o) => (
+                    <label
+                      key={o.id}
+                      className={`flex cursor-pointer items-start justify-between gap-3 rounded-xl border bg-background px-4 py-3 transition-colors hover:border-primary ${
+                        activeDelivery?.id === o.id ? "border-primary" : "border-border"
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <RadioGroupItem value={o.id} className="mt-0.5" />
                         <div className="flex flex-col">
-                          <span className="text-sm font-medium">Karachi Standard Delivery</span>
-                          <span className="text-[10px] text-muted-foreground italic">Karachi delivery 1-3 days · 0 advance (100% COD)</span>
+                          <span className="text-sm font-medium">{o.name}</span>
+                          <span className="text-[11px] text-muted-foreground">
+                            📦 {o.time}
+                          </span>
+                          {o.note ? (
+                            <span className="text-[11px] italic text-muted-foreground">{o.note}</span>
+                          ) : null}
                         </div>
                       </div>
-                      <span className="text-sm font-bold">300 DC</span>
+                      <span className="shrink-0 text-sm font-bold text-primary">
+                        {deliveryChargeText(o)}
+                      </span>
                     </label>
-                    <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-background px-4 py-3 hover:border-primary transition-colors">
-                      <div className="flex items-center gap-3">
-                        <RadioGroupItem value="urgent" />
-                        <div className="flex flex-col">
-                          <span className="text-sm font-medium">Karachi Express (Urgent)</span>
-                          <span className="text-[10px] text-muted-foreground italic">24 Hours delivery · 0 advance (100% COD)</span>
-                        </div>
-                      </div>
-                      <span className="text-sm font-bold text-primary">450 DC</span>
-                    </label>
-                  </>
-                ) : (
-                  <>
-                    <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-background px-4 py-3 hover:border-primary transition-colors">
-                      <div className="flex items-center gap-3">
-                        <RadioGroupItem value="standard" />
-                        <div className="flex flex-col">
-                          <span className="text-sm font-medium">Standard Delivery (TRAX/Other)</span>
-                          <span className="text-[10px] text-muted-foreground italic">5-6 working days · 350 advance</span>
-                        </div>
-                      </div>
-                      <span className="text-sm font-bold">350 DC</span>
-                    </label>
-                    <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-background px-4 py-3 hover:border-primary transition-colors">
-                      <div className="flex items-center gap-3">
-                        <RadioGroupItem value="urgent" />
-                        <div className="flex flex-col">
-                          <span className="text-sm font-medium">Urgent / Leopard Courier</span>
-                          <span className="text-[10px] text-muted-foreground italic">Fastest delivery · 450 advance</span>
-                        </div>
-                      </div>
-                      <span className="text-sm font-bold text-primary">450 DC</span>
-                    </label>
-                  </>
-                )}
-              </RadioGroup>
+                  ))}
+                </RadioGroup>
+              )}
             </div>
             <div className="mt-4">
               <Label htmlFor="address">Complete address (optional)</Label>
@@ -405,11 +398,7 @@ function Checkout() {
           <dl className="mt-5 space-y-2 border-t border-primary/20 pt-4 text-sm">
             <Line label="Subtotal" value={formatPKR(totals.subtotal)} />
             <Line
-              label={
-                form.city?.toLowerCase().trim() === "karachi"
-                  ? form.urgent ? "Karachi Express (24h)" : "Karachi Standard"
-                  : form.urgent ? "Delivery (Urgent/Leopard)" : "Delivery (Standard/TRAX)"
-              }
+              label={activeDelivery ? `Delivery — ${activeDelivery.name}` : "Delivery"}
               value={totals.shipping === 0 ? "FREE" : formatPKR(totals.shipping)}
             />
             <div className="flex items-baseline justify-between border-t border-primary/20 pt-3">
@@ -423,25 +412,20 @@ function Checkout() {
                 <span className="text-base">🚀</span> Delivery & Payment Info
               </p>
               <ul className="list-inside list-disc space-y-1 opacity-90">
-                {form.city?.toLowerCase().trim() === "karachi" ? (
+                {activeDelivery ? (
                   <>
-                    <li>Karachi: 0 advance (100% Cash on Delivery possible).</li>
-                    <li>Estimated delivery: {form.urgent ? "24 Hours (Urgent)" : "1-3 working days"}.</li>
+                    <li>Estimated delivery: {activeDelivery.time}.</li>
+                    {activeDelivery.note ? <li>{activeDelivery.note}</li> : null}
                   </>
                 ) : (
-                  <>
-                    <li>Non-Karachi cities: Advance payment required for confirmation.</li>
-                    <li>Minimum {formatPKR(350)} advance required.</li>
-                    <li>Leopard Courier: {formatPKR(450)} advance required.</li>
-                    <li>Out of city delivery: 4-6 days.</li>
-                  </>
+                  <li>Delivery charges will be confirmed on WhatsApp.</li>
                 )}
               </ul>
               <p className="font-medium mt-2 pt-2 border-t border-primary/10">
                 {method === "cod"
-                  ? form.city?.toLowerCase().trim() === "karachi"
-                    ? "Cash on delivery available with 0 advance."
-                    : `Pay advance now, rest on delivery.`
+                  ? totals.advanceDue > 0
+                    ? `Pay ${formatPKR(totals.advanceDue)} advance now, rest on delivery.`
+                    : "Cash on delivery available with 0 advance."
                   : `Pay total amount to confirm your order.`}
               </p>
             </div>
@@ -459,7 +443,7 @@ function Checkout() {
           <p className="mt-3 text-center text-[10px] text-muted-foreground leading-relaxed">
             Delivery charges apply as per courier receipt shared by service.
             <br />
-            Estimated delivery: Karachi 1-3 days · Nationwide 3-6 days
+            Estimated delivery: Karachi 2–3 days · Other cities 4–6 days
           </p>
         </aside>
 

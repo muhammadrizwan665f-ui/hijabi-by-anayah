@@ -820,7 +820,7 @@ function ProductPage() {
 
           <div className="mt-3 grid gap-2 sm:mt-6 sm:grid-cols-3">
             {[
-              { Icon: Truck, t: "Karachi: 1-3 Working Days | Other Cities : 4-6 Days" },
+              { Icon: Truck, t: "Karachi: 2–3 Working Days | Other Cities: 4–6 Days" },
               { Icon: ShieldCheck, t: product.warranty },
               { Icon: Sparkles, t: "Verified Quality" },
             ].map(({ Icon, t: text }) => (

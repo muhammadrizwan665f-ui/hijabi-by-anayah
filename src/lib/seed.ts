@@ -1,4 +1,49 @@
-import type { BlogPost, Settings } from "./types";
+import type { BlogPost, DeliveryOption, Settings } from "./types";
+
+export const DEFAULT_DELIVERY_OPTIONS: DeliveryOption[] = [
+  {
+    id: "karachi-standard",
+    name: "Karachi Standard Delivery",
+    area: "karachi",
+    charge: 300,
+    time: "2–3 Working Days",
+    note: "Cash on Delivery",
+    advance: 0,
+    enabled: true,
+  },
+  {
+    id: "karachi-urgent",
+    name: "Urgent Karachi Delivery",
+    area: "karachi",
+    charge: 450,
+    chargeLabel: "450–500",
+    time: "Within 24 Hours",
+    note: "Cash on Delivery",
+    advance: 0,
+    urgent: true,
+    enabled: true,
+  },
+  {
+    id: "trax",
+    name: "Other Cities (Trax Courier)",
+    area: "other",
+    charge: 350,
+    time: "4–6 Working Days",
+    note: "Cash on Delivery",
+    advance: 0,
+    enabled: true,
+  },
+  {
+    id: "leopard",
+    name: "Remote / Village Areas (Leopard Courier)",
+    area: "remote",
+    charge: 450,
+    time: "As per courier",
+    note: "Rs. 450 advance payment required. Final delivery charges will be according to the courier receipt.",
+    advance: 450,
+    enabled: true,
+  },
+];
 
 export const CATEGORIES = [
   { id: "abayah", name: "Abayah", blurb: "Elegant and modest abayahs" },
@@ -25,6 +70,7 @@ export const SEED_SETTINGS: Settings = {
   shippingFlat: 350,
   shippingKarachi: 300,
   shippingKarachiUrgent: 450,
+  deliveryOptions: DEFAULT_DELIVERY_OPTIONS,
   provinceRates: {
     Punjab: 350,
     Sindh: 350,

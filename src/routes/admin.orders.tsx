@@ -212,6 +212,11 @@ function OrderRow({ order: o, products, reload, setOrderStatus }: { order: any; 
       </ul>
 
 
+      {o.customer.deliveryOption && (
+        <div className="mt-3 rounded-lg bg-surface p-2.5 text-xs font-medium">
+          Delivery: {o.customer.deliveryOption}
+        </div>
+      )}
       {o.customer.notes && (
         <div className="mt-3 rounded-lg bg-surface p-2.5 text-xs italic text-muted-foreground">
           Note: {o.customer.notes}

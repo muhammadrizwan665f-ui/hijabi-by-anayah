@@ -244,6 +244,9 @@ export function toSettings(data: unknown): Settings {
   return {
     ...SEED_SETTINGS,
     ...d,
+    deliveryOptions: Array.isArray(d.deliveryOptions)
+      ? d.deliveryOptions
+      : SEED_SETTINGS.deliveryOptions,
     provinceRates: {
       ...SEED_SETTINGS.provinceRates,
       ...(d.provinceRates ?? {}),

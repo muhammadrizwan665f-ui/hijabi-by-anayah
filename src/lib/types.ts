@@ -138,6 +138,8 @@ export interface Customer {
   address: string;
   postalCode?: string | undefined;
   notes?: string | undefined;
+  /** Name of the delivery option the customer picked (set by the server) */
+  deliveryOption?: string | undefined;
 }
 
 export interface Order {
@@ -161,6 +163,25 @@ export interface Order {
   timeline: { status: string; at: string }[];
 }
 
+export interface DeliveryOption {
+  id: string;
+  name: string;
+  /** Which customers see it: Karachi, other cities, or remote / village areas */
+  area: "karachi" | "other" | "remote";
+  /** Amount added to the order (PKR) */
+  charge: number;
+  /** Optional text shown instead of the number, e.g. "450–500" */
+  chargeLabel?: string;
+  /** e.g. "2–3 Working Days" */
+  time: string;
+  /** Short line shown under the option, e.g. "Cash on Delivery" */
+  note?: string;
+  /** Advance the customer must pay now when ordering with COD (PKR). 0 = no advance */
+  advance: number;
+  urgent?: boolean;
+  enabled: boolean;
+}
+
 export interface Settings {
   theme: ThemeId;
   font?: FontId;
@@ -174,6 +195,7 @@ export interface Settings {
   shippingFlat: number;
   shippingKarachi: number;
   shippingKarachiUrgent: number;
+  deliveryOptions?: DeliveryOption[];
   provinceRates: Record<string, number>;
   saleBannerText: string;
   saleEndsAt: string;

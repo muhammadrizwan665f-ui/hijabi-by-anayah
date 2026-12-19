@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Check, Eye, Loader2, Save, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Eye, Loader2, Plus, Save, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import { useStore } from "@/lib/store";
 import { saveSettings, uploadProductImage } from "@/lib/admin.functions";
 import { FONTS, THEMES } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import type { FontId, Settings, ThemeId } from "@/lib/types";
+import type { DeliveryOption, FontId, Settings, ThemeId } from "@/lib/types";
 
 export const Route = createFileRoute("/admin/settings")({
   component: AdminSettings,
@@ -173,21 +173,6 @@ function AdminSettings() {
               label="Free shipping over (PKR)"
               value={draft.freeShippingOver}
               onChange={(v) => set("freeShippingOver", v)}
-            />
-            <NumberField
-              label="Nationwide shipping (PKR)"
-              value={draft.shippingFlat}
-              onChange={(v) => set("shippingFlat", v)}
-            />
-            <NumberField
-              label="Karachi Standard (PKR)"
-              value={draft.shippingKarachi || 350}
-              onChange={(v) => set("shippingKarachi", v)}
-            />
-            <NumberField
-              label="Karachi Urgent 24h (PKR)"
-              value={draft.shippingKarachiUrgent || 450}
-              onChange={(v) => set("shippingKarachiUrgent", v)}
             />
             <TextField
               label="Currency code"
@@ -559,6 +544,154 @@ function AdminSettings() {
           </div>
         </section>
       </div>
+
+      <section className="premium-card mt-6 p-6">
+        <h2 className="font-display text-lg font-bold">🚚 Delivery options &amp; charges</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          These are the options customers see at checkout. Karachi customers see the "Karachi"
+          options; everyone else sees "Other cities" and "Remote areas". Click Save changes at the
+          top when done.
+        </p>
+        <DeliveryOptionsEditor
+          value={draft.deliveryOptions ?? []}
+          onChange={(v) => set("deliveryOptions", v)}
+        />
+      </section>
+    </div>
+  );
+}
+
+const AREA_LABELS: Record<DeliveryOption["area"], string> = {
+  karachi: "Karachi",
+  other: "Other cities",
+  remote: "Remote / village areas",
+};
+
+function DeliveryOptionsEditor({
+  value,
+  onChange,
+}: {
+  value: DeliveryOption[];
+  onChange: (v: DeliveryOption[]) => void;
+}) {
+  const update = (i: number, patch: Partial<DeliveryOption>) =>
+    onChange(value.map((o, idx) => (idx === i ? { ...o, ...patch } : o)));
+  const move = (i: number, dir: -1 | 1) => {
+    const j = i + dir;
+    if (j < 0 || j >= value.length) return;
+    const next = [...value];
+    [next[i], next[j]] = [next[j]!, next[i]!];
+    onChange(next);
+  };
+  const add = () =>
+    onChange([
+      ...value,
+      {
+        id: `option-${Date.now().toString(36)}`,
+        name: "New delivery option",
+        area: "other",
+        charge: 350,
+        time: "4–6 Working Days",
+        note: "Cash on Delivery",
+        advance: 0,
+        enabled: true,
+      },
+    ]);
+
+  return (
+    <div className="mt-5 space-y-4">
+      {value.length === 0 && (
+        <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+          No delivery options yet. Customers will be told delivery is confirmed on WhatsApp.
+        </p>
+      )}
+      {value.map((o, i) => (
+        <div
+          key={o.id}
+          className={cn(
+            "rounded-2xl border p-4",
+            o.enabled ? "border-border" : "border-dashed border-border bg-surface/60 opacity-70",
+          )}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-display font-bold">
+              {i + 1}. {o.name || "Untitled"}
+            </p>
+            <div className="flex items-center gap-1">
+              <Button type="button" variant="ghost" size="icon" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>
+                <ArrowUp className="size-4" />
+              </Button>
+              <Button type="button" variant="ghost" size="icon" aria-label="Move down" disabled={i === value.length - 1} onClick={() => move(i, 1)}>
+                <ArrowDown className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Delete option"
+                onClick={() => onChange(value.filter((_, idx) => idx !== i))}
+              >
+                <Trash2 className="size-4 text-destructive" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <TextField label={`Name (option ${i + 1})`} value={o.name} onChange={(v) => update(i, { name: v })} />
+            <div>
+              <Label htmlFor={`area-${o.id}`}>Shown to</Label>
+              <select
+                id={`area-${o.id}`}
+                className="mt-1.5 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={o.area}
+                onChange={(e) => update(i, { area: e.target.value as DeliveryOption["area"] })}
+              >
+                {(Object.keys(AREA_LABELS) as DeliveryOption["area"][]).map((a) => (
+                  <option key={a} value={a}>
+                    {AREA_LABELS[a]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <NumberField label={`Charge in PKR (option ${i + 1})`} value={o.charge} onChange={(v) => update(i, { charge: v })} />
+            <TextField
+              label={`Charge text, optional e.g. 450–500 (option ${i + 1})`}
+              value={o.chargeLabel ?? ""}
+              onChange={(v) => update(i, { chargeLabel: v })}
+            />
+            <TextField label={`Delivery time (option ${i + 1})`} value={o.time} onChange={(v) => update(i, { time: v })} />
+            <NumberField
+              label={`Advance to pay now in PKR, 0 = none (option ${i + 1})`}
+              value={o.advance}
+              onChange={(v) => update(i, { advance: v })}
+            />
+          </div>
+          <div className="mt-4">
+            <TextField
+              label={`Note shown to customer (option ${i + 1})`}
+              value={o.note ?? ""}
+              onChange={(v) => update(i, { note: v })}
+            />
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <ToggleRow
+              id={`enabled-${o.id}`}
+              label="Show this option at checkout"
+              checked={o.enabled}
+              onChange={(v) => update(i, { enabled: v })}
+            />
+            <ToggleRow
+              id={`urgent-${o.id}`}
+              label="Mark orders as urgent"
+              checked={!!o.urgent}
+              onChange={(v) => update(i, { urgent: v })}
+            />
+          </div>
+        </div>
+      ))}
+      <Button type="button" variant="outline" onClick={add}>
+        <Plus className="mr-2 size-4" /> Add delivery option
+      </Button>
     </div>
   );
 }

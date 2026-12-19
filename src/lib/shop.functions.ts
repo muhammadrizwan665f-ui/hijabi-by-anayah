@@ -8,7 +8,7 @@ import {
   rowToProduct,
   toSettings,
 } from "./mappers";
-import { computeTotals, lineTotal } from "./pricing";
+import { computeTotals, lineTotal, resolveDeliveryOption } from "./pricing";
 import {
   dataUrlToBytes,
   getDB,
@@ -35,7 +35,7 @@ const cartSchema = z.object({
       name: z.string().max(200),
     })
     .optional(),
-  urgent: z.boolean().optional(),
+  deliveryOptionId: z.string().trim().max(60).optional(),
   customer: z.object({
     fullName: z.string().trim().min(3).max(80),
     phone: z.string().trim().min(10).max(20),
@@ -272,8 +272,9 @@ export const createOrder = createServerFn({
       settings,
       province: data.customer.province,
       city: data.customer.city,
-      urgent: !!data.urgent,
+      deliveryOptionId: data.deliveryOptionId,
     });
+    const deliveryOption = resolveDeliveryOption(settings, data.customer.city, data.deliveryOptionId);
 
     const orderNo = makeOrderNo();
     const now = new Date().toISOString();
@@ -400,7 +401,10 @@ export const createOrder = createServerFn({
       .bind(
         newId(),
         orderNo,
-        JSON.stringify(data.customer),
+        JSON.stringify({
+          ...data.customer,
+          ...(deliveryOption ? { deliveryOption: deliveryOption.name } : {}),
+        }),
         JSON.stringify(orderLines),
         method.id,
         totals.subtotal,
