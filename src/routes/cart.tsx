@@ -70,7 +70,7 @@ function Cart() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12">
+    <div className="mx-auto max-w-7xl px-4 py-12 max-lg:pb-44">
       <h1 className="text-3xl font-bold sm:text-4xl">Your Cart</h1>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px]">
@@ -152,7 +152,7 @@ function Cart() {
           })}
         </div>
 
-        <aside className="premium-card h-fit p-6 lg:sticky lg:top-28">
+        <aside className="premium-card h-fit p-6 max-lg:hidden lg:sticky lg:top-28">
           <h2 className="font-display text-lg font-bold">Order Summary</h2>
 
 
@@ -184,6 +184,33 @@ function Cart() {
             </li>
           </ul>
         </aside>
+      </div>
+
+      {/* Mobile: items scroll above, subtotal + buttons stay pinned at the bottom.
+          Delivery charges are added later, at checkout. */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E6DCCB] bg-[#FAF8F5]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_-12px_rgba(43,37,33,0.25)] backdrop-blur-md lg:hidden">
+        <div className="flex items-baseline justify-between">
+          <div>
+            <p className="font-display text-base font-bold text-[#2A1F14]">Subtotal</p>
+            <p className="text-[11px] text-[#6F665C]">Delivery charges calculated at checkout</p>
+          </div>
+          <p className="font-display text-xl font-bold text-[#8B5E1A]">{formatPKR(totals.subtotal)}</p>
+        </div>
+        <div className="mt-3 flex gap-3">
+          <Link
+            to="/shop"
+            className="flex h-12 flex-1 items-center justify-center rounded-full bg-[#2E2D24] text-[13px] font-bold uppercase tracking-wider text-[#D6B25E] active:scale-[0.98]"
+          >
+            Continue Shopping
+          </Link>
+          <button
+            type="button"
+            onClick={() => navigate({ to: "/checkout" })}
+            className="flex h-12 flex-1 items-center justify-center rounded-full bg-gradient-to-r from-[#8B5E1A] to-[#B5832B] text-[13px] font-bold uppercase tracking-wider text-white shadow-[0_8px_20px_-6px_rgba(139,94,26,0.55)] active:scale-[0.98]"
+          >
+            Checkout
+          </button>
+        </div>
       </div>
     </div>
   );
