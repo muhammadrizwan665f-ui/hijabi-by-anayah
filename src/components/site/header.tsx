@@ -403,6 +403,7 @@ export function WhatsAppButton() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // The product page has its own WhatsApp button inside the mobile bottom bar
   const onProductPage = pathname.startsWith("/product/");
+  const onCheckout = pathname.startsWith("/checkout");
   return (
     <a
       href={`https://wa.me/${settings.whatsapp}?text=${encodeURIComponent("Assalam o Alaikum! I want to order from Hijabi By Anayah.")}`}
@@ -412,6 +413,7 @@ export function WhatsAppButton() {
       className={cn(
         "fixed bottom-6 right-5 z-40 flex size-16 items-center justify-center rounded-full shadow-premium transition-transform hover:scale-105",
         onProductPage && "max-lg:hidden",
+        onCheckout && "max-lg:bottom-24",
       )}
     >
       <img src="/whatsapp-icon.png" alt="" className="size-16" />

@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Copy, Loader2, Upload } from "lucide-react";
+import { Copy, Loader2, ShoppingBag, Upload } from "lucide-react";
 import { PROVINCES, computeTotals, formatPKR, lineTotal } from "@/lib/pricing";
 import { useStore } from "@/lib/store";
 import { colorImage } from "@/lib/product-image";
@@ -126,6 +126,9 @@ function Checkout() {
 
   const set = (k: keyof typeof form) => (v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
 
+  // Mobile "Place Order" bar stays greyed out until all required details are valid
+  const formReady = schema.safeParse(form).success;
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const parsed = schema.safeParse(form);
@@ -188,7 +191,7 @@ function Checkout() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12">
+    <div className="mx-auto max-w-7xl px-4 py-12 max-lg:pb-32">
       <h1 className="text-3xl font-bold sm:text-4xl">Checkout</h1>
       <form onSubmit={submit} className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
@@ -437,7 +440,7 @@ function Checkout() {
             </div>
           </dl>
 
-          <Button type="submit" size="lg" className="mt-5 w-full" disabled={submitting}>
+          <Button type="submit" size="lg" className="mt-5 w-full max-lg:hidden" disabled={submitting}>
             {submitting ? (
               <>
                 <Loader2 className="mr-2 size-4 animate-spin" /> Placing order…
@@ -452,6 +455,29 @@ function Checkout() {
             Estimated delivery: Karachi 1-3 days · Nationwide 3-6 days
           </p>
         </aside>
+
+        {/* Mobile bottom bar: locked (grey) until delivery details are complete */}
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E6DCCB] bg-[#FAF8F5]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md lg:hidden">
+          <button
+            type="submit"
+            disabled={!formReady || submitting}
+            className={`flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl text-base font-semibold transition-all duration-300 ${
+              formReady && !submitting
+                ? "bg-gradient-to-r from-[#8B5E1A] to-[#B5832B] text-white shadow-[0_8px_20px_-6px_rgba(139,94,26,0.55)] active:scale-[0.98]"
+                : "cursor-not-allowed bg-[#B9BAC0] text-white/90"
+            }`}
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="size-5 animate-spin" /> Placing order…
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="size-5" /> Place Order
+              </>
+            )}
+          </button>
+        </div>
       </form>
     </div>
   );
