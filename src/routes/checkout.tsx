@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Copy, Loader2, ShoppingBag, Upload } from "lucide-react";
+import { Clock, Copy, Loader2, ShoppingBag, Truck, Upload } from "lucide-react";
 import {
   PROVINCES,
   computeTotals,
@@ -239,42 +239,64 @@ function Checkout() {
               <Field label="Area" value={form.area} onChange={set("area")} required />
               <Field label="Postal code (optional)" value={form.postalCode} onChange={set("postalCode")} />
             </div>
-            <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-              <Label className="mb-2 block text-sm font-bold">Courier & Delivery Selection</Label>
+            <div className="mt-6">
+              <div className="flex items-center gap-2">
+                <Truck className="size-5 text-[#8B5E1A]" />
+                <h3 className="font-display text-base font-bold text-[#2A1F14]">Delivery method</h3>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Choose how you'd like to receive your order.
+              </p>
               {deliveryOptions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="mt-3 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
                   Delivery charges will be confirmed on WhatsApp.
                 </p>
               ) : (
                 <RadioGroup
                   value={activeDelivery?.id ?? ""}
                   onValueChange={(v) => set("deliveryOptionId")(v)}
-                  className="flex flex-col gap-3"
+                  className="mt-3 flex flex-col gap-3"
                 >
-                  {deliveryOptions.map((o) => (
-                    <label
-                      key={o.id}
-                      className={`flex cursor-pointer items-start justify-between gap-3 rounded-xl border bg-background px-4 py-3 transition-colors hover:border-primary ${
-                        activeDelivery?.id === o.id ? "border-primary" : "border-border"
-                      }`}
-                    >
-                      <div className="flex items-start gap-3">
-                        <RadioGroupItem value={o.id} className="mt-0.5" />
-                        <div className="flex flex-col">
-                          <span className="text-sm font-medium">{o.name}</span>
-                          <span className="text-[11px] text-muted-foreground">
-                            📦 {o.time}
-                          </span>
+                  {deliveryOptions.map((o) => {
+                    const selected = activeDelivery?.id === o.id;
+                    return (
+                      <label
+                        key={o.id}
+                        className={`relative flex cursor-pointer gap-3 rounded-2xl border-2 p-4 transition-all duration-200 ${
+                          selected
+                            ? "border-[#8B5E1A] bg-[#8B5E1A]/[0.06] shadow-sm"
+                            : "border-[#E6DCCB] bg-white hover:border-[#8B5E1A]/50"
+                        }`}
+                      >
+                        <RadioGroupItem value={o.id} className="mt-1 shrink-0 border-[#8B5E1A] text-[#8B5E1A]" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-3">
+                            <span className="text-[15px] font-semibold leading-snug text-[#2A1F14]">
+                              {o.name}
+                            </span>
+                            <span className="shrink-0 rounded-full bg-[#8B5E1A] px-2.5 py-1 text-xs font-bold text-white">
+                              {deliveryChargeText(o)}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#6F665C]">
+                            <Clock className="size-3.5 shrink-0" />
+                            {o.time}
+                          </p>
                           {o.note ? (
-                            <span className="text-[11px] italic text-muted-foreground">{o.note}</span>
+                            <p
+                              className={`mt-2 rounded-lg px-2.5 py-1.5 text-[11px] leading-relaxed ${
+                                o.advance > 0
+                                  ? "bg-[#C99A3A]/15 font-medium text-[#7A5410]"
+                                  : "bg-[#4B7F52]/10 font-medium text-[#3C6A43]"
+                              }`}
+                            >
+                              {o.note}
+                            </p>
                           ) : null}
                         </div>
-                      </div>
-                      <span className="shrink-0 text-sm font-bold text-primary">
-                        {deliveryChargeText(o)}
-                      </span>
-                    </label>
-                  ))}
+                      </label>
+                    );
+                  })}
                 </RadioGroup>
               )}
             </div>
@@ -409,7 +431,7 @@ function Checkout() {
             </div>
             <div className="rounded-xl bg-surface border border-primary/10 p-3 text-[11px] text-primary space-y-2">
               <p className="font-bold flex items-center gap-1.5">
-                <span className="text-base">🚀</span> Delivery & Payment Info
+                Delivery & Payment Info
               </p>
               <ul className="list-inside list-disc space-y-1 opacity-90">
                 {activeDelivery ? (
