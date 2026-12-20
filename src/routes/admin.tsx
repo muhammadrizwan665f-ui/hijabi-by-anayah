@@ -7,6 +7,7 @@ import {
   LogOut,
   Package,
   Settings,
+  Sparkles,
   ShoppingBag,
   Star,
   Store,
@@ -42,6 +43,7 @@ const LINKS = [
   { to: "/admin/reviews", label: "Reviews", Icon: Star },
   { to: "/admin/payments", label: "Payments", Icon: CreditCard },
   { to: "/admin/visitors", label: "Visitors", Icon: BarChart3 },
+  { to: "/admin/addons", label: "Premium Add-ons", Icon: Sparkles },
   { to: "/admin/settings", label: "Themes & Settings", Icon: Settings },
 ] as const;
 

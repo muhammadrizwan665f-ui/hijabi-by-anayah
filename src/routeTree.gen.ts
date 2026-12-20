@@ -20,6 +20,7 @@ import { Route as DealsRouteImport } from './routes/deals'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAddonsRouteImport } from './routes/admin.addons'
 import { Route as AdminCustomersRouteImport } from './routes/admin.customers'
 import { Route as AdminInventoryRouteImport } from './routes/admin.inventory'
 import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
@@ -85,6 +86,11 @@ const TrackRoute = TrackRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAddonsRoute = AdminAddonsRouteImport.update({
+  id: '/addons',
+  path: '/addons',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminCustomersRoute = AdminCustomersRouteImport.update({
@@ -154,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/deals': typeof DealsRoute
   '/shop': typeof ShopRoute
   '/track': typeof TrackRoute
+  '/admin/addons': typeof AdminAddonsRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/inventory': typeof AdminInventoryRoute
   '/admin/orders': typeof AdminOrdersRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByTo {
   '/deals': typeof DealsRoute
   '/shop': typeof ShopRoute
   '/track': typeof TrackRoute
+  '/admin/addons': typeof AdminAddonsRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/inventory': typeof AdminInventoryRoute
   '/admin/orders': typeof AdminOrdersRoute
@@ -202,6 +210,7 @@ export interface FileRoutesById {
   '/deals': typeof DealsRoute
   '/shop': typeof ShopRoute
   '/track': typeof TrackRoute
+  '/admin/addons': typeof AdminAddonsRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/inventory': typeof AdminInventoryRoute
   '/admin/orders': typeof AdminOrdersRoute
@@ -228,6 +237,7 @@ export interface FileRouteTypes {
     | '/deals'
     | '/shop'
     | '/track'
+    | '/admin/addons'
     | '/admin/customers'
     | '/admin/inventory'
     | '/admin/orders'
@@ -251,6 +261,7 @@ export interface FileRouteTypes {
     | '/deals'
     | '/shop'
     | '/track'
+    | '/admin/addons'
     | '/admin/customers'
     | '/admin/inventory'
     | '/admin/orders'
@@ -275,6 +286,7 @@ export interface FileRouteTypes {
     | '/deals'
     | '/shop'
     | '/track'
+    | '/admin/addons'
     | '/admin/customers'
     | '/admin/inventory'
     | '/admin/orders'
@@ -383,6 +395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/addons': {
+      id: '/admin/addons'
+      path: '/addons'
+      fullPath: '/admin/addons'
+      preLoaderRoute: typeof AdminAddonsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/customers': {
       id: '/admin/customers'
       path: '/customers'
@@ -464,6 +483,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminAddonsRoute: typeof AdminAddonsRoute
   AdminCustomersRoute: typeof AdminCustomersRoute
   AdminInventoryRoute: typeof AdminInventoryRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
@@ -476,6 +496,7 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAddonsRoute: AdminAddonsRoute,
   AdminCustomersRoute: AdminCustomersRoute,
   AdminInventoryRoute: AdminInventoryRoute,
   AdminOrdersRoute: AdminOrdersRoute,

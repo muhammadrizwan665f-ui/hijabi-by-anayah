@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Reveal } from "@/components/site/reveal";
+import { CartWhatsAppButton } from "@/components/site/addons-layer";
 import { computeTotals, formatPKR, lineTotal, unitPrice } from "@/lib/pricing";
 import { useStore } from "@/lib/store";
 import { colorImage } from "@/lib/product-image";
@@ -150,6 +151,16 @@ function Cart() {
               </Reveal>
             );
           })}
+          {/* Premium add-on: shown only while "Send Cart on WhatsApp" is unlocked */}
+          <CartWhatsAppButton
+            subtotal={totals.subtotal}
+            lines={lines.map((l) => ({
+              name: l.product.name,
+              colorName: l.colorName,
+              qty: l.qty,
+              total: lineTotal(l.product, l.qty).total,
+            }))}
+          />
         </div>
 
         <aside className="premium-card h-fit p-6 max-lg:hidden lg:sticky lg:top-28">
