@@ -9,6 +9,7 @@ import {
 } from "react";
 import { SEED_BLOG, SEED_SETTINGS } from "./seed";
 import { THEME_CLASSES } from "./theme";
+import { loadFont } from "./fonts";
 import { getStorefront, trackVisit } from "./shop.functions";
 import type {
   BlogPost,
@@ -21,6 +22,7 @@ import type {
 } from "./types";
 
 const CART_KEY = "anayah-cart-v2";
+const STORE_CACHE_KEY = "anayah-storefront-v1";
 const SESSION_KEY = "anayah-session";
 
 interface StoreState {
@@ -104,6 +106,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         
         settings: data.settings,
       }));
+      try {
+        localStorage.setItem(STORE_CACHE_KEY, JSON.stringify(data));
+      } catch {
+        /* storage full or blocked */
+      }
     } catch {
       /* keep last known data */
     } finally {
@@ -112,6 +119,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Show the last known catalogue instantly; fresh data replaces it a moment later.
+    try {
+      const cached = localStorage.getItem(STORE_CACHE_KEY);
+      if (cached) {
+        const data = JSON.parse(cached) as {
+          products?: StoreState["products"];
+          payments?: StoreState["payments"];
+          settings?: StoreState["settings"];
+        };
+        if (data.products?.length && data.settings) {
+          setState((s) => ({
+            ...s,
+            products: data.products!,
+            payments: data.payments ?? s.payments,
+            settings: data.settings!,
+          }));
+          setLoading(false);
+        }
+      }
+    } catch {
+      /* ignore corrupt cache */
+    }
     try {
       const raw = localStorage.getItem(CART_KEY);
       if (raw) {
@@ -146,6 +175,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     el.classList.remove(...THEME_CLASSES);
     el.classList.add(activeTheme);
   }, [activeTheme]);
+
+  useEffect(() => {
+    loadFont(activeFont);
+  }, [activeFont]);
 
   useEffect(() => {
     const el = document.documentElement;

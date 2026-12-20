@@ -88,6 +88,8 @@ function Home() {
                   <img
                     src={currentSlide?.image}
                     alt={currentSlide?.title || "Hijabi By Anayah collection banner"}
+                    fetchPriority="high"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 </div>
@@ -110,6 +112,8 @@ function Home() {
                   <img
                     src={currentSlide?.mobileImage || currentSlide?.image}
                     alt={currentSlide?.title || "Hijabi By Anayah collection banner"}
+                    fetchPriority="high"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 </div>
