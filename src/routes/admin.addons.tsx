@@ -34,6 +34,7 @@ export const Route = createFileRoute("/admin/addons")({
 const CATEGORIES: { id: AddonCategory; title: string; blurb: string }[] = [
   { id: "Appearance", title: "Appearance", blurb: "Make the store look more beautiful." },
   { id: "Sales", title: "Sales & Marketing", blurb: "Tools that bring in more orders." },
+  { id: "Trust & Social", title: "Trust & Social", blurb: "Build confidence and grow your following." },
 ];
 
 function errMsg(e: unknown) {

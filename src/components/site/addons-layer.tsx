@@ -35,7 +35,7 @@ export function useAddonConfig(id: string): Config | null {
   return cfg;
 }
 
-function waLink(number: string, text: string) {
+export function waLink(number: string, text: string) {
   return `https://wa.me/${number.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 }
 

@@ -15,7 +15,7 @@ export const PREVIEW_MINUTES = 2;
 /** Developer WhatsApp number (digits with country code) used by the "Buy / get code" button. */
 export const ADDON_PURCHASE_WHATSAPP = "";
 
-export type AddonCategory = "Appearance" | "Sales";
+export type AddonCategory = "Appearance" | "Sales" | "Trust & Social";
 
 export type AddonField =
   | { key: string; label: string; type: "text"; placeholder?: string; max?: number }
@@ -107,6 +107,210 @@ export const ADDONS: AddonDef[] = [
       buttonText: "Order on WhatsApp",
       intro: "Assalam o Alaikum! I would like to order these items:",
     },
+  },
+  // ---------------------------------- Appearance ----------------------------------
+  {
+    id: "scrolling-offer",
+    name: "Scrolling Offer Bar",
+    tagline: "A moving offer ticker at the top of every page",
+    description:
+      "A smooth scrolling strip for your latest offers, delivery news or announcements. Choose a colour style and speed; it pauses when a visitor hovers over it.",
+    price: 200,
+    category: "Appearance",
+    fields: [
+      { key: "text", label: "Offer text", type: "text", max: 160 },
+      {
+        key: "style",
+        label: "Colour style",
+        type: "select",
+        options: [
+          { value: "gold", label: "Gold" },
+          { value: "dark", label: "Dark & gold" },
+          { value: "green", label: "Green" },
+          { value: "rose", label: "Rose" },
+        ],
+      },
+      {
+        key: "speed",
+        label: "Speed",
+        type: "select",
+        options: [
+          { value: "slow", label: "Slow" },
+          { value: "medium", label: "Medium" },
+          { value: "fast", label: "Fast" },
+        ],
+      },
+    ],
+    defaults: {
+      text: "Free gift packaging on every order  ✦  Cash on Delivery available  ✦  New arrivals every week",
+      style: "dark",
+      speed: "medium",
+    },
+  },
+  {
+    id: "scroll-progress",
+    name: "Scroll Progress Bar",
+    tagline: "A thin coloured line shows how far visitors have scrolled",
+    description:
+      "A slim, elegant progress line at the very top of the page that fills as visitors scroll. Small touch, premium feel.",
+    price: 200,
+    category: "Appearance",
+    fields: [
+      {
+        key: "color",
+        label: "Line colour",
+        type: "select",
+        options: [
+          { value: "#C99A3A", label: "Gold" },
+          { value: "#8B5E1A", label: "Bronze" },
+          { value: "#1F8A4C", label: "Green" },
+          { value: "#C2185B", label: "Pink" },
+          { value: "#2A1F14", label: "Dark" },
+        ],
+      },
+    ],
+    defaults: { color: "#C99A3A" },
+  },
+  {
+    id: "particles",
+    name: "Festive Particle Effects",
+    tagline: "Falling snow, stars, petals or confetti across the store",
+    description:
+      "A gentle animation falling over the whole store — perfect for winter, Eid or celebrations. It never blocks taps or clicks and switches off for visitors who prefer reduced motion.",
+    price: 300,
+    category: "Appearance",
+    fields: [
+      {
+        key: "effect",
+        label: "Effect",
+        type: "select",
+        options: [
+          { value: "snow", label: "Snow" },
+          { value: "stars", label: "Golden stars" },
+          { value: "petals", label: "Rose petals" },
+          { value: "confetti", label: "Confetti" },
+        ],
+      },
+      { key: "density", label: "Amount (10 – 80)", type: "number", min: 10, max: 80 },
+    ],
+    defaults: { effect: "stars", density: 30 },
+  },
+  {
+    id: "order-confetti",
+    name: "Order Celebration",
+    tagline: "Confetti and a thank-you message when an order is placed",
+    description:
+      "After a customer places an order, the confirmation page bursts into confetti with a warm thank-you message. A memorable moment that makes customers come back.",
+    price: 200,
+    category: "Appearance",
+    fields: [
+      { key: "message", label: "Thank-you message", type: "text", max: 120 },
+    ],
+    defaults: { message: "Thank you! Your order has been placed 🎉" },
+  },
+  // ------------------------------------ Sales -------------------------------------
+  {
+    id: "exit-intent",
+    name: "Exit-Intent Offer",
+    tagline: "Catch visitors on computers just before they leave",
+    description:
+      "When a desktop visitor moves the mouse to leave the page, a last-chance offer appears with a button that opens WhatsApp. Shown once per visit, never on checkout.",
+    price: 300,
+    category: "Sales",
+    fields: [
+      { key: "title", label: "Title", type: "text", max: 80 },
+      { key: "message", label: "Message", type: "textarea", max: 240 },
+      { key: "buttonText", label: "Button text", type: "text", max: 40 },
+      { key: "whatsappText", label: "Message that opens in WhatsApp", type: "textarea", max: 300 },
+    ],
+    defaults: {
+      title: "Wait! Before you go…",
+      message: "Message us on WhatsApp and we will help you pick the perfect piece.",
+      buttonText: "Chat on WhatsApp",
+      whatsappText: "Assalam o Alaikum! I need help choosing a product from your website.",
+    },
+  },
+  {
+    id: "cart-reminder",
+    name: "Cart Reminder Bar",
+    tagline: "Reminds customers about items waiting in their cart",
+    description:
+      "While browsing, a small floating bar tells customers how many items are in their cart with a one-tap Checkout button. Helps recover orders that were about to be forgotten. Shown on phones.",
+    price: 300,
+    category: "Sales",
+    fields: [
+      { key: "text", label: "Text (use {n} for the number of items)", type: "text", max: 80 },
+      { key: "buttonText", label: "Button text", type: "text", max: 24 },
+    ],
+    defaults: { text: "{n} item(s) waiting in your cart", buttonText: "Checkout" },
+  },
+  {
+    id: "wa-greeting",
+    name: "WhatsApp Greeting Bubble",
+    tagline: "A friendly chat bubble next to the WhatsApp button",
+    description:
+      "A small greeting pops up beside your WhatsApp button after a few seconds (\"Need help choosing?\") and opens a chat when tapped. Many shoppers just need an invitation to message you.",
+    price: 200,
+    category: "Sales",
+    fields: [
+      { key: "text", label: "Greeting", type: "text", max: 90 },
+      { key: "whatsappText", label: "Message that opens in WhatsApp", type: "text", max: 200 },
+      { key: "delaySec", label: "Show after (seconds)", type: "number", min: 2, max: 60 },
+    ],
+    defaults: {
+      text: "Need help choosing? Chat with us 👋",
+      whatsappText: "Assalam o Alaikum! I need help with an order.",
+      delaySec: 6,
+    },
+  },
+  // --------------------------------- Trust & Social --------------------------------
+  {
+    id: "trust-strip",
+    name: "Trust Badges Strip",
+    tagline: "Four reassurance points shown above the footer",
+    description:
+      "A clean strip with four short promises such as quality, cash on delivery and support. Edit the wording to match exactly what your store offers.",
+    price: 200,
+    category: "Trust & Social",
+    fields: [
+      { key: "item1", label: "Point 1", type: "text", max: 40 },
+      { key: "item2", label: "Point 2", type: "text", max: 40 },
+      { key: "item3", label: "Point 3", type: "text", max: 40 },
+      { key: "item4", label: "Point 4", type: "text", max: 40 },
+    ],
+    defaults: {
+      item1: "Premium Quality Fabrics",
+      item2: "Cash on Delivery",
+      item3: "Delivery All Over Pakistan",
+      item4: "WhatsApp Support",
+    },
+  },
+  {
+    id: "social-dock",
+    name: "Floating Social Dock",
+    tagline: "Quick Instagram, Facebook, TikTok and YouTube buttons",
+    description:
+      "A neat side dock with your social media buttons, visible on computers and tablets. Leave a link empty to use the one saved in Settings, or to hide that button.",
+    price: 200,
+    category: "Trust & Social",
+    fields: [
+      { key: "instagram", label: "Instagram link", type: "text", placeholder: "https://instagram.com/...", max: 200 },
+      { key: "facebook", label: "Facebook link", type: "text", placeholder: "https://facebook.com/...", max: 200 },
+      { key: "tiktok", label: "TikTok link", type: "text", placeholder: "https://tiktok.com/@...", max: 200 },
+      { key: "youtube", label: "YouTube link", type: "text", placeholder: "https://youtube.com/...", max: 200 },
+    ],
+    defaults: { instagram: "", facebook: "", tiktok: "", youtube: "" },
+  },
+  {
+    id: "reviews-showcase",
+    name: "Customer Reviews Showcase",
+    tagline: "A swipeable wall of your best reviews on the home page",
+    description:
+      "Automatically picks your best 4–5 star reviews from all products and shows them in a swipeable strip on the home page. Real customer words are your strongest advertising.",
+    price: 300,
+    category: "Trust & Social",
+    fields: [{ key: "title", label: "Section title", type: "text", max: 60 }],
+    defaults: { title: "What our customers say" },
   },
 ];
 

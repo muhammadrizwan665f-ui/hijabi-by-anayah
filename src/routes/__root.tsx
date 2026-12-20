@@ -17,6 +17,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { BackToTop, Header, WhatsAppButton } from "@/components/site/header";
 import { Footer, LiveSalesPopup } from "@/components/site/footer";
 import { FestivalBanner, PopupOffer } from "@/components/site/addons-layer";
+import { AddonsAboveFooter, AddonsOverlay, OfferBar } from "@/components/site/addons-extra";
 
 function NotFoundComponent() {
   return (
@@ -154,16 +155,19 @@ function RootComponent() {
         ) : (
           <div className="flex min-h-screen flex-col">
             <FestivalBanner />
+            <OfferBar />
             <Header />
             <main className="flex-1">
               {/* Required: nested routes render here. */}
               <Outlet />
             </main>
+            <AddonsAboveFooter />
             <Footer />
             <WhatsAppButton />
             <BackToTop />
             <LiveSalesPopup />
             <PopupOffer />
+            <AddonsOverlay />
           </div>
         )}
         <Toaster position="top-center" richColors />

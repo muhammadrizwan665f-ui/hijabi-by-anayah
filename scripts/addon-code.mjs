@@ -17,7 +17,9 @@
  *   $env:ADDON_SECRET = "your-long-secret"
  *   node scripts/addon-code.mjs SITE-1A2B3C4D popup-offer
  *
- * Add-on ids: festival-banner, popup-offer, cart-whatsapp, all
+ * Add-on ids: festival-banner, popup-offer, cart-whatsapp, scrolling-offer, scroll-progress,
+ *   particles, order-confetti, exit-intent, cart-reminder, wa-greeting, trust-strip,
+ *   social-dock, reviews-showcase, all
  *
  * Code format matches src/lib/addons.server.ts:
  *   first 12 hex chars of HMAC-SHA256(secret, "<siteId>|<addonId>"), grouped 4-4-4
