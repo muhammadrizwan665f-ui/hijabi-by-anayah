@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { getDB } from "./cloudflare-db.server";
 import {
   ADDONS,
+  PREVIEW_MINUTES,
   TRIAL_HOURS,
   getAddon,
   type AddonDef,
@@ -14,6 +15,7 @@ interface LicenseRow {
   trial_started_at: string | null;
   trial_ends_at: string | null;
   purchased_at: string | null;
+  preview_ends_at: string | null;
   config: string | null;
 }
 
@@ -31,6 +33,7 @@ function ensureTables(): Promise<void> {
             trial_started_at TEXT,
             trial_ends_at TEXT,
             purchased_at TEXT,
+            preview_ends_at TEXT,
             config TEXT NOT NULL DEFAULT '{}'
           )`,
         ),
@@ -41,7 +44,14 @@ function ensureTables(): Promise<void> {
           )`,
         ),
       ])
-      .then(() => undefined)
+      .then(async () => {
+        // Tables created before tests existed lack this column; ignore "duplicate column".
+        try {
+          await db.prepare("ALTER TABLE addon_licenses ADD COLUMN preview_ends_at TEXT").run();
+        } catch {
+          /* already there */
+        }
+      })
       .catch((err) => {
         tablesReady = null;
         throw err;
@@ -108,12 +118,20 @@ function parseConfig(raw: string | null): Record<string, string | number> {
 function toState(def: AddonDef, row: LicenseRow | undefined): AddonState {
   const purchased = !!row?.purchased_at;
   const trialActive = !!row?.trial_ends_at && Date.parse(row.trial_ends_at) > Date.now();
-  const status = purchased ? "active" : trialActive ? "trial" : "locked";
+  const previewActive = !!row?.preview_ends_at && Date.parse(row.preview_ends_at) > Date.now();
+  const status = purchased
+    ? "active"
+    : trialActive
+      ? "trial"
+      : previewActive
+        ? "preview"
+        : "locked";
   return {
     id: def.id,
     status,
     trialUsed: !!row?.trial_started_at,
     trialEndsAt: row?.trial_ends_at ?? null,
+    previewEndsAt: row?.preview_ends_at ?? null,
     purchasedAt: row?.purchased_at ?? null,
     config: status === "locked" ? null : { ...def.defaults, ...parseConfig(row?.config ?? null) },
   };
@@ -141,7 +159,10 @@ export async function activeAddonConfigs(): Promise<Record<string, Record<string
     const out: Record<string, Record<string, string | number>> = {};
     for (const def of ADDONS) {
       const s = toState(def, rows.get(def.id));
-      if (s.config) out[def.id] = s.config;
+      if (!s.config) continue;
+      // Timed access carries its end time so the storefront hides it exactly when it runs out.
+      const until = s.status === "trial" ? s.trialEndsAt : s.status === "preview" ? s.previewEndsAt : null;
+      out[def.id] = until ? { ...s.config, __until: until } : s.config;
     }
     return out;
   } catch {
@@ -155,16 +176,38 @@ export async function startTrial(addonId: string): Promise<void> {
   await ensureTables();
   const now = new Date();
   const ends = new Date(now.getTime() + TRIAL_HOURS * 3600_000);
-  // INSERT OR IGNORE: the trial can only ever be started once per add-on.
+  // Only succeeds while the trial was never used (a row may already exist from a 2-minute test).
   const res = await getDB()
     .prepare(
-      `INSERT OR IGNORE INTO addon_licenses (addon_id, trial_started_at, trial_ends_at, config)
-       VALUES (?, ?, ?, '{}')`,
+      `INSERT INTO addon_licenses (addon_id, trial_started_at, trial_ends_at, config)
+       VALUES (?, ?, ?, '{}')
+       ON CONFLICT(addon_id) DO UPDATE SET
+         trial_started_at = excluded.trial_started_at,
+         trial_ends_at = excluded.trial_ends_at
+       WHERE addon_licenses.trial_started_at IS NULL`,
     )
     .bind(addonId, now.toISOString(), ends.toISOString())
     .run();
   const changes = (res.meta as { changes?: number } | undefined)?.changes;
   if (changes === 0) throw new Error("The free trial for this add-on was already used.");
+}
+
+/** Starts a 2-minute test. Can be repeated; no effect once the add-on is unlocked or on trial. */
+export async function startPreview(addonId: string): Promise<void> {
+  const def = getAddon(addonId);
+  if (!def) throw new Error("Unknown add-on.");
+  const rows = await readRows();
+  const status = toState(def, rows.get(addonId)).status;
+  if (status === "active" || status === "trial") return;
+  const ends = new Date(Date.now() + PREVIEW_MINUTES * 60_000).toISOString();
+  await getDB()
+    .prepare(
+      `INSERT INTO addon_licenses (addon_id, preview_ends_at, config)
+       VALUES (?, ?, '{}')
+       ON CONFLICT(addon_id) DO UPDATE SET preview_ends_at = excluded.preview_ends_at`,
+    )
+    .bind(addonId, ends)
+    .run();
 }
 
 export async function unlockWithCode(addonId: string, rawCode: string): Promise<void> {

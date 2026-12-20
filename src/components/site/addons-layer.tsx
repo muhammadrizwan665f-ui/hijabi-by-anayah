@@ -14,10 +14,25 @@ export function useAddonConfig(id: string): Config | null {
   const { data } = useQuery({
     queryKey: ["active-addons"],
     queryFn: () => getActiveAddons(),
-    staleTime: 60_000,
+    staleTime: 20_000,
+    refetchInterval: 30_000,
     retry: false,
   });
-  return (data as Record<string, Config> | undefined)?.[id] ?? null;
+  const cfg = (data as Record<string, Config> | undefined)?.[id] ?? null;
+  const until = cfg?.__until ? Date.parse(String(cfg.__until)) : null;
+  const [, rerender] = useState(0);
+
+  // Timed access (2-minute test / 48-hour trial): switch off right when it ends
+  useEffect(() => {
+    if (!until) return;
+    const ms = until - Date.now();
+    if (ms <= 0) return;
+    const t = setTimeout(() => rerender((n) => n + 1), Math.min(ms + 200, 2_000_000_000));
+    return () => clearTimeout(t);
+  }, [until]);
+
+  if (until && until <= Date.now()) return null;
+  return cfg;
 }
 
 function waLink(number: string, text: string) {

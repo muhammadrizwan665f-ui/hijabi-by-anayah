@@ -5,6 +5,7 @@ import {
   activeAddonConfigs,
   listAddonsForAdmin,
   saveConfig,
+  startPreview,
   startTrial,
   unlockWithCode,
 } from "./addons.server";
@@ -16,6 +17,15 @@ const addonIdInput = (input: unknown) =>
 export const getAddonsAdmin = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async () => listAddonsForAdmin());
+
+/** Starts a 2-minute test (repeatable). */
+export const startAddonPreview = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
+  .inputValidator(addonIdInput)
+  .handler(async ({ data }) => {
+    await startPreview(data.addonId);
+    return { ok: true };
+  });
 
 /** One click: starts the 48-hour free trial (once per add-on). */
 export const startAddonTrial = createServerFn({ method: "POST" })

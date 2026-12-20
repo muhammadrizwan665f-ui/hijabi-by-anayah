@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Clock, Copy, KeyRound, Loader2, Lock, MessageCircle, Sparkles, Unlock } from "lucide-react";
+import { Check, Clock, Copy, FlaskConical, KeyRound, Loader2, Lock, MessageCircle, Sparkles, Unlock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   ADDONS,
   ADDON_PURCHASE_WHATSAPP,
+  PREVIEW_MINUTES,
   TRIAL_HOURS,
   type AddonCategory,
   type AddonDef,
@@ -19,6 +20,7 @@ import {
 import {
   getAddonsAdmin,
   saveAddonConfig,
+  startAddonPreview,
   startAddonTrial,
   unlockAddon,
 } from "@/lib/addons.functions";
@@ -36,6 +38,11 @@ const CATEGORIES: { id: AddonCategory; title: string; blurb: string }[] = [
 
 function errMsg(e: unknown) {
   return e instanceof Error && e.message ? e.message : "Something went wrong. Please try again.";
+}
+
+function testLeft(iso: string | null, now: number) {
+  const s = Math.max(0, Math.ceil((Date.parse(iso ?? "") - now) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 function timeLeft(iso: string | null, now: number) {
@@ -66,10 +73,28 @@ function AdminAddons() {
     void load();
   }, [load]);
 
+  const timed = data?.states.some((s) => s.status === "preview" || s.status === "trial") ?? false;
+  const testRunning = data?.states.some((s) => s.status === "preview") ?? false;
+
+  // Tick every second while a 2-minute test runs (countdown), otherwise every 30 s
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 30_000);
+    const id = setInterval(() => setNow(Date.now()), testRunning ? 1000 : 30_000);
     return () => clearInterval(id);
-  }, []);
+  }, [testRunning]);
+
+  // When a test or trial runs out, refresh so the card shows the locked state
+  const lastReload = useRef(0);
+  useEffect(() => {
+    if (!timed || !data) return;
+    const over = data.states.some((s) => {
+      const end = s.status === "preview" ? s.previewEndsAt : s.status === "trial" ? s.trialEndsAt : null;
+      return end !== null && Date.parse(end) <= now;
+    });
+    if (over && now - lastReload.current > 5000) {
+      lastReload.current = now;
+      void load();
+    }
+  }, [now, timed, data, load]);
 
   async function copySiteId() {
     if (!data) return;
@@ -88,8 +113,9 @@ function AdminAddons() {
         <h1 className="font-display text-2xl font-bold sm:text-3xl">Premium Add-ons</h1>
       </div>
       <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        Extra features for your store. Try any add-on free for {TRIAL_HOURS} hours with one click.
-        After the trial it locks until you unlock it with a code.
+        Extra features for your store. Tap Test to see an add-on live for {PREVIEW_MINUTES} minutes,
+        or unlock it free for {TRIAL_HOURS} hours (once). After that you can still test it for
+        {PREVIEW_MINUTES} minutes at a time, or buy it to keep it for good.
       </p>
 
       {error ? (
@@ -226,6 +252,10 @@ function AddonCard({
           <p className="inline-flex items-center gap-1.5 rounded-full bg-[#C99A3A]/15 px-3 py-1 text-xs font-bold text-[#7A5410]">
             <Clock className="size-3.5" /> Free trial — {timeLeft(state.trialEndsAt, now)}
           </p>
+        ) : state.status === "preview" ? (
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+            <FlaskConical className="size-3.5" /> Test running — {testLeft(state.previewEndsAt, now)} left
+          </p>
         ) : state.trialUsed ? (
           <p className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1 text-xs font-bold text-destructive">
             <Lock className="size-3.5" /> Trial ended — unlock to keep using
@@ -237,31 +267,53 @@ function AddonCard({
         )}
       </div>
 
-      {/* One-click trial */}
-      {state.status === "locked" && !state.trialUsed ? (
-        <Button
-          type="button"
-          className="mt-4 w-full"
-          disabled={busy !== null}
-          onClick={() =>
-            run(
-              "trial",
-              () => startAddonTrial({ data: { addonId: def.id } }),
-              `${def.name} is on for ${TRIAL_HOURS} hours`,
-            )
-          }
-        >
-          {busy === "trial" ? (
-            <Loader2 className="mr-2 size-4 animate-spin" />
-          ) : (
-            <Unlock className="mr-2 size-4" />
-          )}
-          Start {TRIAL_HOURS}-hour free trial
-        </Button>
+      {/* Test (2 min, repeatable) and one-click 48-hour unlock (once) */}
+      {state.status === "locked" || state.status === "preview" ? (
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy !== null || state.status === "preview"}
+            onClick={() =>
+              run(
+                "preview",
+                () => startAddonPreview({ data: { addonId: def.id } }),
+                `${def.name} is live for ${PREVIEW_MINUTES} minutes — open your store to see it`,
+              )
+            }
+          >
+            {busy === "preview" ? (
+              <Loader2 className="mr-2 size-4 animate-spin" />
+            ) : (
+              <FlaskConical className="mr-2 size-4" />
+            )}
+            Test for {PREVIEW_MINUTES} minutes
+          </Button>
+          {!state.trialUsed ? (
+            <Button
+              type="button"
+              disabled={busy !== null}
+              onClick={() =>
+                run(
+                  "trial",
+                  () => startAddonTrial({ data: { addonId: def.id } }),
+                  `${def.name} is unlocked for ${TRIAL_HOURS} hours`,
+                )
+              }
+            >
+              {busy === "trial" ? (
+                <Loader2 className="mr-2 size-4 animate-spin" />
+              ) : (
+                <Unlock className="mr-2 size-4" />
+              )}
+              Unlock free for {TRIAL_HOURS} hours
+            </Button>
+          ) : null}
+        </div>
       ) : null}
 
       {/* Unlock with purchased code */}
-      {state.status !== "active" && (state.status === "trial" || state.trialUsed) ? (
+      {state.status !== "active" ? (
         <div className="mt-4 rounded-xl border border-border p-3">
           <Label htmlFor={`code-${def.id}`} className="flex items-center gap-1.5 text-xs font-semibold">
             <KeyRound className="size-3.5" /> Have an unlock code?

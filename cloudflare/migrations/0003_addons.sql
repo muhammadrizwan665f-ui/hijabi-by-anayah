@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS addon_licenses (
   trial_started_at TEXT,
   trial_ends_at TEXT,
   purchased_at TEXT,
+  preview_ends_at TEXT,
   config TEXT NOT NULL DEFAULT '{}'
 );
 

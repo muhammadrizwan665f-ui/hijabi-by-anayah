@@ -1,13 +1,16 @@
 /**
  * Premium add-ons catalog (shared by the storefront and the admin panel).
  *
- * Add-ons are locked by default. The admin can start a 48-hour free trial with
- * one click; after that an add-on stays locked until the developer issues an
+ * Add-ons are locked by default. The admin can run a 2-minute Test any number of
+ * times, and start a 48-hour free trial once with one click; after that an
+ * add-on is only available for 2-minute tests until the developer issues an
  * unlock code (see scripts/addon-code.mjs). The lock is enforced on the
  * server: configs of locked add-ons are never sent to the storefront.
  */
 
 export const TRIAL_HOURS = 48;
+/** A "Test" keeps an add-on live for this long, as many times as you like. */
+export const PREVIEW_MINUTES = 2;
 
 /** Developer WhatsApp number (digits with country code) used by the "Buy / get code" button. */
 export const ADDON_PURCHASE_WHATSAPP = "";
@@ -111,7 +114,7 @@ export function getAddon(id: string): AddonDef | undefined {
   return ADDONS.find((a) => a.id === id);
 }
 
-export type AddonStatus = "locked" | "trial" | "active";
+export type AddonStatus = "locked" | "preview" | "trial" | "active";
 
 export interface AddonState {
   id: string;
@@ -119,6 +122,8 @@ export interface AddonState {
   /** True once a free trial was used (so it can't be restarted) */
   trialUsed: boolean;
   trialEndsAt: string | null;
+  /** End of the current 2-minute test, if one is running */
+  previewEndsAt: string | null;
   purchasedAt: string | null;
   /** Only present while the add-on is usable */
   config: Record<string, string | number> | null;
