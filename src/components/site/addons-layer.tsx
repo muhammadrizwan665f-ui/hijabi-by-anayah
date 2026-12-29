@@ -10,10 +10,33 @@ import { useStore } from "@/lib/store";
 type Config = Record<string, string | number>;
 
 /** Config of a premium add-on, or null while it is locked / not loaded. Never throws. */
+function readAddonCache(): { initialData?: unknown; initialDataUpdatedAt?: number } {
+  try {
+    if (typeof localStorage === "undefined") return {};
+    const raw = localStorage.getItem("anayah-addons-v1");
+    if (!raw) return {};
+    const { t, data } = JSON.parse(raw) as { t: number; data: unknown };
+    if (!t || Date.now() - t > 30 * 60_000) return {};
+    return { initialData: data, initialDataUpdatedAt: t };
+  } catch {
+    return {};
+  }
+}
+
 export function useAddonConfig(id: string): Config | null {
   const { data } = useQuery({
     queryKey: ["active-addons"],
-    queryFn: () => getActiveAddons(),
+    queryFn: async () => {
+      const fresh = await getActiveAddons();
+      try {
+        localStorage.setItem("anayah-addons-v1", JSON.stringify({ t: Date.now(), data: fresh }));
+      } catch {
+        /* ignore */
+      }
+      return fresh;
+    },
+    // Reuse a recent answer across page loads instead of asking the server every time.
+    ...readAddonCache(),
     // Polling every 30s used up the free Workers request quota; expiry is handled by the __until timer.
     staleTime: 120_000,
     refetchInterval: 600_000,

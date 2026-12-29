@@ -22,7 +22,9 @@ import type {
 } from "./types";
 
 const CART_KEY = "anayah-cart-v2";
-const STORE_CACHE_KEY = "anayah-storefront-v1";
+const STORE_CACHE_KEY = "anayah-storefront-v2";
+/** Cached catalogue younger than this is trusted: no server request on reload. */
+const STORE_FRESH_MS = 3 * 60_000;
 const SESSION_KEY = "anayah-session";
 
 interface StoreState {
@@ -107,7 +109,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         settings: data.settings,
       }));
       try {
-        localStorage.setItem(STORE_CACHE_KEY, JSON.stringify(data));
+        localStorage.setItem(STORE_CACHE_KEY, JSON.stringify({ t: Date.now(), data }));
       } catch {
         /* storage full or blocked */
       }
@@ -120,15 +122,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Show the last known catalogue instantly; fresh data replaces it a moment later.
+    let skipFetch = false;
     try {
       const cached = localStorage.getItem(STORE_CACHE_KEY);
       if (cached) {
-        const data = JSON.parse(cached) as {
-          products?: StoreState["products"];
-          payments?: StoreState["payments"];
-          settings?: StoreState["settings"];
+        const entry = JSON.parse(cached) as {
+          t?: number;
+          data?: {
+            products?: StoreState["products"];
+            payments?: StoreState["payments"];
+            settings?: StoreState["settings"];
+          };
         };
+        const data = entry.data ?? {};
         if (data.products?.length && data.settings) {
+          if (Date.now() - (entry.t ?? 0) < STORE_FRESH_MS) skipFetch = true;
           setState((s) => ({
             ...s,
             products: data.products!,
@@ -155,7 +163,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       /* ignore corrupt storage */
     }
     setHydrated(true);
-    void refresh();
+    if (!skipFetch) void refresh();
   }, [refresh]);
 
   useEffect(() => {
@@ -207,6 +215,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!sessionId) {
       sessionId = Math.random().toString(36).slice(2) + Date.now().toString(36);
       localStorage.setItem(SESSION_KEY, sessionId);
+    }
+    // One ping per path per 10 minutes: reloads/back-forward don't each cost a Worker request.
+    const pingKey = `anayah-ping:${window.location.pathname}`;
+    try {
+      const last = Number(sessionStorage.getItem(pingKey) || 0);
+      if (Date.now() - last < 10 * 60_000) return;
+      sessionStorage.setItem(pingKey, String(Date.now()));
+    } catch {
+      /* storage blocked: ping anyway */
     }
     const info = detectDevice();
     void trackVisit({
