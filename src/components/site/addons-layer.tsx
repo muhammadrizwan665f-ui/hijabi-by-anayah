@@ -14,8 +14,10 @@ export function useAddonConfig(id: string): Config | null {
   const { data } = useQuery({
     queryKey: ["active-addons"],
     queryFn: () => getActiveAddons(),
-    staleTime: 20_000,
-    refetchInterval: 30_000,
+    // Polling every 30s used up the free Workers request quota; expiry is handled by the __until timer.
+    staleTime: 120_000,
+    refetchInterval: 600_000,
+    refetchOnWindowFocus: false,
     retry: false,
   });
   const cfg = (data as Record<string, Config> | undefined)?.[id] ?? null;
